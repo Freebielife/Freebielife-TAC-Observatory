@@ -11,6 +11,9 @@ on:
       - 'scripts/sync_repository.py'
       - 'project.json'
       - 'web/**'
+      - 'build.py'
+      - 'verify.py'
+      - 'scripts/snapshot_codec.py'
       - 'assets.py'
       - 'trades.py'
       - 'trade_history.py'
@@ -47,6 +50,17 @@ jobs:
         run: python3 scripts/sync_repository.py
       - name: Refresh verifiable TAC on-chain data
         run: python3 -m scripts.refresh_tac
+      - name: Publish verified data independently
+        run: |
+          python3 verify.py --snapshot-only
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -- data/snapshot.json project.json web/snapshot-loader.js web/page.html
+          if ! git diff --cached --quiet; then
+            git commit -m "Refresh TAC data independently of HTML"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
       - name: Build verified single-file page
         run: |
           python3 build.py
