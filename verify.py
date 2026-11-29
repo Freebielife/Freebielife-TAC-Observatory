@@ -2,7 +2,7 @@
 import json
 import re
 import sys
-from scripts.snapshot_codec import decode
+from scripts.snapshot_codec import decode, offline_seed
 from decimal import Decimal
 from pathlib import Path
 
@@ -44,6 +44,8 @@ if "--snapshot-only" in sys.argv:
     sys.exit(0)
 page = (root / "index.html").read_text()
 payload = re.search(r'<script id="snapshot" type="application/json">(.*?)</script>', page, re.S)
-assert payload and decode(payload[1]) == snapshot
+assert payload
+embedded = decode(payload[1])
+assert embedded == (offline_seed(snapshot, embedded["_offlineSeed"]) if "_offlineSeed" in embedded else snapshot)
 assert not any(token in page for token in ("/*APP*/", "/*STYLE*/", "/*LOADER*/", "/*MARKET_CAP*/", "__PROJECT_ART__"))
 print("Snapshot and standalone page validated.")

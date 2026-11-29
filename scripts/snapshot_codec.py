@@ -21,3 +21,18 @@ def decode(payload):
     if obj.get("codec") != "dict-v1":
         return obj
     return json.loads(TOKENS.sub(lambda m: obj["dictionary"][int(m[1])] if m[1] is not None else m[0], obj["packed"]))
+
+def offline_seed(snapshot, row_limit):
+    import copy
+    seed = copy.deepcopy(snapshot)
+    seed["_offlineSeed"] = row_limit
+    for key in ("trades", "burns", "zeroBurns"):
+        part = seed.get(key)
+        if not part or not isinstance(part.get("rows"), list):
+            continue
+        rows = part["rows"]
+        if len(rows) > row_limit:
+            part["rows"] = sorted(rows, key=lambda row: row.get("time", 0), reverse=True)[:row_limit]
+            if "since" in part:
+                part["since"] = max(part["since"], min(row.get("time", part["since"]) for row in part["rows"]))
+    return seed

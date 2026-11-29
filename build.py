@@ -3,7 +3,7 @@ import base64
 import json
 from pathlib import Path
 from scripts.icon_pack import embedded_script
-from scripts.snapshot_codec import encode, decode
+from scripts.snapshot_codec import encode, decode, offline_seed
 
 ROOT = Path(__file__).resolve().parent
 WEB = ROOT / "web"
@@ -36,6 +36,15 @@ snapshot = json.loads((ROOT / "data/snapshot.json").read_text())
 payload = encode(snapshot).replace("<", r"\u003c")
 assert decode(payload) == snapshot
 result = template.replace("__SNAPSHOT__", payload)
+if len(result.encode("utf-8")) > 2200000:
+    for row_limit in (20000, 10000, 5000, 2500, 1000, 500, 100):
+        seed = offline_seed(snapshot, row_limit)
+        payload = encode(seed).replace("<", r"\u003c")
+        assert decode(payload) == seed
+        result = template.replace("__SNAPSHOT__", payload)
+        if len(result.encode("utf-8")) <= 2200000:
+            break
+
 if any(x in result for x in ("/*APP*/", "/*STYLE*/", "/*LOADER*/", "/*MARKET_CAP*/",
                              "__PROJECT_ART__", "__PROJECT_BG__", "__BADGE_")):
     raise ValueError("Unresolved template marker")

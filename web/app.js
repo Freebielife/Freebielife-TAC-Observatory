@@ -1102,9 +1102,10 @@ function renderSyncStatus(){
  const fresh=asOf?(ru?'Данные обновлены '+age:'Data updated '+age):(ru?'Нет полного снимка данных':'Complete snapshot unavailable');
  const loading=syncState.phase==='loading', failed=syncState.phase==='error';
  $('syncStatus').textContent=loading?(ru?'Проверяем обновления…':'Checking for updates…'):failed?(ru?'Не удалось загрузить свежие данные':'Could not load fresh data'):fresh;
- const warning=!asOf || missingSections || minutes>=150 || (snapshot.errors||[]).length>0;
+ const warning=Boolean(snapshot._offlineSeed)||!asOf || missingSections || minutes>=150 || (snapshot.errors||[]).length>0;
  $('syncStatus').className=failed||warning?'syncWarning':'';
  let detail=loading||failed?fresh:minutes>=150?(ru?'Данные обновляются с задержкой.':'Data refresh is delayed.'):(missingSections||(snapshot.errors||[]).length>0)?(ru?'Некоторые разделы пока не проиндексированы.':'Some sections have not been indexed yet.'):(ru?'Автопроверка каждые 5 минут':'Checks every 5 minutes');
+ if(snapshot._offlineSeed) detail=(ru?'Ограниченная локальная история; полные данные после обновления.':'Limited offline history; full data after refresh.')+' · '+detail;
  if(failed) detail+=' · '+(ru?'Показана сохранённая копия. Повторим проверку автоматически.':'Showing the saved copy. We will retry automatically.');
  if(syncState.checkedAt&&!loading&&!failed) detail+=' · '+(ru?'Проверено в ':'Checked at ')+new Date(syncState.checkedAt).toLocaleTimeString(lang,{hour:'2-digit',minute:'2-digit'});
  $('syncDetail').textContent=detail;
